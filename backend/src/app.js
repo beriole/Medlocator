@@ -15,6 +15,8 @@ import rendezvousRoutes from './routes/rendezvous.routes.js';
 import demandesRoutes from './routes/demandes.routes.js';
 import commentairesRoutes from './routes/commentaires.routes.js';
 import notificationsRoutes from './routes/notifications.routes.js';
+import annoncesRoutes from './routes/annonces.routes.js';
+import paiementsRoutes from './routes/paiements.routes.js';
 
 const app = express();
 
@@ -57,6 +59,8 @@ app.use('/api/rendezvous', rendezvousRoutes);
 app.use('/api/demandes', demandesRoutes);
 app.use('/api/commentaires', commentairesRoutes);
 app.use('/api/notifications', notificationsRoutes);
+app.use('/api/annonces', annoncesRoutes);
+app.use('/api/paiements', paiementsRoutes);
 
 // ── 404 ──────────────────────────────────────────────────────
 app.use((req, res) => {

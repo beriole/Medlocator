@@ -10,7 +10,7 @@ import { etablissementsApi, specialistesApi } from '../../api/hopital.api';
 const MODULES = [
   { Icon: BedDouble, titre: 'Gestion des lits', desc: 'Mettez à jour les lits par service en temps réel.', to: '/operateur/lits' },
   { Icon: Stethoscope, titre: 'Spécialistes', desc: 'Gérez les spécialistes de votre établissement.', to: '/operateur/specialistes' },
-  { Icon: Megaphone, titre: 'Annonces', desc: 'Publiez et boostez des annonces.', phase: 'Phase 5' },
+  { Icon: Megaphone, titre: 'Annonces', desc: 'Publiez et boostez des annonces.', to: '/operateur/annonces' },
 ];
 
 export default function OperateurDashboard() {

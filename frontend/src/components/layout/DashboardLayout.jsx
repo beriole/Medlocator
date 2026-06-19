@@ -1,4 +1,4 @@
-import { Cross, LogOut, LayoutDashboard, BedDouble, Stethoscope, Megaphone, MapPin, CalendarCheck, Building2, Star } from 'lucide-react';
+import { Cross, LogOut, LayoutDashboard, BedDouble, Stethoscope, Megaphone, MapPin, CalendarCheck, Building2, Star, CreditCard } from 'lucide-react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -20,7 +20,8 @@ const NAV = {
     { label: 'Gestion des lits', Icon: BedDouble, to: '/operateur/lits' },
     { label: 'Spécialistes', Icon: Stethoscope, to: '/operateur/specialistes' },
     { label: 'Demandes & RDV', Icon: CalendarCheck, to: '/operateur/demandes' },
-    { label: 'Annonces', Icon: Megaphone, soon: true },
+    { label: 'Annonces', Icon: Megaphone, to: '/operateur/annonces' },
+    { label: 'Paiements', Icon: CreditCard, to: '/operateur/paiements' },
   ],
   admin: [
     { label: 'Tableau de bord', Icon: LayoutDashboard, to: '/admin', end: true },

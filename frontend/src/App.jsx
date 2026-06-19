@@ -15,6 +15,8 @@ import OperateurDashboard from './pages/operateur/OperateurDashboard';
 import OperateurLits from './pages/operateur/OperateurLits';
 import OperateurSpecialistes from './pages/operateur/OperateurSpecialistes';
 import OperateurDemandes from './pages/operateur/OperateurDemandes';
+import OperateurAnnonces from './pages/operateur/OperateurAnnonces';
+import OperateurPaiements from './pages/operateur/OperateurPaiements';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminEtablissements from './pages/admin/AdminEtablissements';
 
@@ -50,6 +52,8 @@ export default function App() {
       <Route path="/operateur/lits" element={<Protected roles={['operateur']}><OperateurLits /></Protected>} />
       <Route path="/operateur/specialistes" element={<Protected roles={['operateur']}><OperateurSpecialistes /></Protected>} />
       <Route path="/operateur/demandes" element={<Protected roles={['operateur']}><OperateurDemandes /></Protected>} />
+      <Route path="/operateur/annonces" element={<Protected roles={['operateur']}><OperateurAnnonces /></Protected>} />
+      <Route path="/operateur/paiements" element={<Protected roles={['operateur']}><OperateurPaiements /></Protected>} />
 
       {/* Admin */}
       <Route path="/admin" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
