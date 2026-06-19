@@ -1,0 +1,55 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import rateLimit from 'express-rate-limit';
+
+import { prisma } from './config/database.js';
+
+const app = express();
+
+// ── Middlewares globaux ──────────────────────────────────────
+app.use(helmet());
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    credentials: true,
+  })
+);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
+
+// Limitation de débit sur l'API (anti-bruteforce / abus).
+app.use(
+  '/api',
+  rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false })
+);
+
+// ── Health check (vérifie aussi la connexion BDD) ────────────
+app.get('/api/health', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: 'ok', db: 'up', timestamp: new Date().toISOString() });
+  } catch (err) {
+    res.status(503).json({ status: 'degraded', db: 'down', error: err.message });
+  }
+});
+
+// ── Routes métier (ajoutées au fil des phases) ───────────────
+// import authRoutes from './routes/auth.routes.js';
+// app.use('/api/auth', authRoutes);
+
+// ── 404 ──────────────────────────────────────────────────────
+app.use((req, res) => {
+  res.status(404).json({ error: 'Ressource introuvable' });
+});
+
+// ── Gestionnaire d'erreurs global ────────────────────────────
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(err.status || 500).json({ error: err.message || 'Erreur interne du serveur' });
+});
+
+export default app;

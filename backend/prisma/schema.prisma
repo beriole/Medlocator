@@ -1,0 +1,476 @@
+// ============================================================
+//  MEDLOCATOR — Schéma Prisma (provider mysql, compatible MariaDB 11.4)
+//  Modèle relationnel : 15 tables métier + refresh_tokens,
+//  notifications, disponibilite_historique (recommandations Doc 2).
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── ENUMS ───────────────────────────
+
+enum Role {
+  patient
+  operateur
+  admin
+}
+
+enum EtatCompte {
+  actif
+  inactif
+  bloque
+}
+
+enum TypeEtablissement {
+  hopital
+  clinique
+  centre_sante
+  urgences
+}
+
+enum EtatEtablissement {
+  actif
+  suspendu
+  ferme
+}
+
+enum TypeService {
+  urgences
+  reanimation
+  chirurgie
+  pediatrie
+  maternite
+  medecine_generale
+  autre
+}
+
+enum StatutService {
+  ouvert
+  ferme
+  surcharge
+}
+
+enum EtatInfrastructure {
+  disponible
+  en_usage
+  maintenance
+}
+
+enum StatutSpecialiste {
+  disponible
+  indisponible
+  en_consultation
+  conge
+}
+
+enum GroupeSanguin {
+  A_POS  @map("A+")
+  A_NEG  @map("A-")
+  B_POS  @map("B+")
+  B_NEG  @map("B-")
+  AB_POS @map("AB+")
+  AB_NEG @map("AB-")
+  O_POS  @map("O+")
+  O_NEG  @map("O-")
+}
+
+enum StatutRdv {
+  en_attente
+  confirme
+  annule
+  effectue
+}
+
+enum TypeDemande {
+  lit
+  rendezvous
+  information
+  urgence
+}
+
+enum StatutDemande {
+  en_attente
+  en_cours
+  validee
+  rejetee
+  annulee
+}
+
+enum TypeAnnonce {
+  recrutement
+  information
+  evenement
+  urgence
+}
+
+enum ObjetPaiement {
+  rendezvous
+  boost_annonce
+  boost_compte
+}
+
+enum MoyenPaiement {
+  fapshi
+  orange_money
+  mtn_momo
+  paypal
+  virement
+}
+
+enum StatutPaiement {
+  en_attente
+  valide
+  echoue
+  rembourse
+}
+
+// ──────────────────── IDENTITÉ & ACCÈS ────────────────────
+
+model Utilisateur {
+  id           Int        @id @default(autoincrement()) @db.UnsignedInt
+  nom          String     @db.VarChar(100)
+  prenom       String?    @db.VarChar(100)
+  email        String     @unique @db.VarChar(150)
+  passwordHash String     @map("password_hash") @db.VarChar(255)
+  role         Role
+  etat         EtatCompte @default(inactif)
+  avatar       String?    @db.VarChar(255)
+  telephone    String?    @db.VarChar(20)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  deletedAt    DateTime?  @map("deleted_at")
+
+  patient       Patient?
+  operateur     OperateurSante?
+  administrateur Administrateur?
+  compte        Compte?
+  refreshTokens RefreshToken[]
+  notifications Notification[]
+  rendezvousImpliques Rendezvous[] @relation("RdvUtilisateurs")
+  paiements     Paiement[]
+
+  @@index([role])
+  @@index([etat])
+  @@map("utilisateur")
+}
+
+model Patient {
+  id            Int            @id @db.UnsignedInt
+  dateNaissance DateTime?      @map("date_naissance") @db.Date
+  groupeSanguin GroupeSanguin? @map("groupe_sanguin")
+  allergie      String?        @db.Text
+  antecedents   String?        @db.Text
+  adresse       String?        @db.VarChar(255)
+  quartier      String?        @db.VarChar(100)
+
+  utilisateur Utilisateur @relation(fields: [id], references: [id], onDelete: Cascade)
+
+  rendezvous   Rendezvous[]
+  demandes     Demande[]
+  commentaires Commentaire[]
+
+  @@map("patient")
+}
+
+model OperateurSante {
+  id              Int       @id @db.UnsignedInt
+  etablissementId Int       @map("etablissement_id") @db.UnsignedInt
+  poste           String?   @db.VarChar(100)
+  valide          Boolean   @default(false)
+  dateValidation  DateTime? @map("date_validation")
+
+  utilisateur   Utilisateur   @relation(fields: [id], references: [id], onDelete: Cascade)
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+
+  demandes Demande[]
+  annonces Annonce[]
+
+  @@index([etablissementId])
+  @@index([valide])
+  @@map("operateur_sante")
+}
+
+model Administrateur {
+  id          Int @id @db.UnsignedInt
+  niveauAcces Int @default(2) @map("niveau_acces") @db.TinyInt
+
+  utilisateur Utilisateur @relation(fields: [id], references: [id], onDelete: Cascade)
+
+  @@map("administrateur")
+}
+
+model Compte {
+  id            Int       @id @default(autoincrement()) @db.UnsignedInt
+  utilisateurId Int       @unique @map("utilisateur_id") @db.UnsignedInt
+  username      String?   @unique @db.VarChar(80)
+  bio           String?   @db.Text
+  isBoosted     Boolean   @default(false) @map("is_boosted")
+  boostExpire   DateTime? @map("boost_expire")
+
+  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  @@map("comptes")
+}
+
+model RefreshToken {
+  id            Int      @id @default(autoincrement()) @db.UnsignedInt
+  utilisateurId Int      @map("utilisateur_id") @db.UnsignedInt
+  tokenHash     String   @map("token_hash") @db.VarChar(255)
+  expiresAt     DateTime @map("expires_at")
+  revoked       Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  @@index([utilisateurId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model Notification {
+  id            Int      @id @default(autoincrement()) @db.UnsignedInt
+  utilisateurId Int      @map("utilisateur_id") @db.UnsignedInt
+  type          String   @db.VarChar(60)
+  message       String   @db.Text
+  data          Json?
+  lu            Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  @@index([utilisateurId, lu])
+  @@map("notifications")
+}
+
+// ──────────────────── STRUCTURE HOSPITALIÈRE ────────────────────
+
+model Etablissement {
+  id          Int               @id @default(autoincrement()) @db.UnsignedInt
+  nom         String            @db.VarChar(150)
+  type        TypeEtablissement
+  adresse     String            @db.VarChar(255)
+  quartier    String?           @db.VarChar(100)
+  email       String?           @db.VarChar(150)
+  telephone   String?           @db.VarChar(20)
+  latitude    Decimal           @db.Decimal(10, 8)
+  longitude   Decimal           @db.Decimal(11, 8)
+  etat        EtatEtablissement @default(actif)
+  logo        String?           @db.VarChar(255)
+  description String?           @db.Text
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  services     Service[]
+  specialistes Specialiste[]
+  operateurs   OperateurSante[]
+  rendezvous   Rendezvous[]
+  commentaires Commentaire[]
+
+  @@index([etat])
+  @@index([quartier])
+  @@map("etablissement")
+}
+
+model Service {
+  id              Int           @id @default(autoincrement()) @db.UnsignedInt
+  etablissementId Int           @map("etablissement_id") @db.UnsignedInt
+  nom             String        @db.VarChar(120)
+  typeService     TypeService   @map("type_service")
+  litsTotal       Int           @default(0) @map("lits_total") @db.UnsignedSmallInt
+  litsDisponibles Int           @default(0) @map("lits_disponibles") @db.UnsignedSmallInt
+  litsOccupes     Int           @default(0) @map("lits_occupes") @db.UnsignedSmallInt
+  litsMaintenance Int           @default(0) @map("lits_maintenance") @db.UnsignedSmallInt
+  statutService   StatutService @default(ouvert) @map("statut_service")
+  derniereMaj     DateTime?     @map("derniere_maj")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  etablissement   Etablissement            @relation(fields: [etablissementId], references: [id], onDelete: Cascade)
+  infrastructures Infrastructure[]
+  commentaires    Commentaire[]
+  demandes        Demande[]
+  historique      DisponibiliteHistorique[]
+
+  @@index([etablissementId])
+  @@index([typeService])
+  @@index([litsDisponibles])
+  @@index([statutService])
+  @@map("service")
+}
+
+model Infrastructure {
+  id          Int                @id @default(autoincrement()) @db.UnsignedInt
+  serviceId   Int                @map("service_id") @db.UnsignedInt
+  nom         String             @db.VarChar(150)
+  description String?            @db.Text
+  quantite    Int                @default(1) @db.UnsignedSmallInt
+  etat        EtatInfrastructure @default(disponible)
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@index([etat])
+  @@map("infrastructure")
+}
+
+model DisponibiliteHistorique {
+  id              Int      @id @default(autoincrement()) @db.UnsignedInt
+  serviceId       Int      @map("service_id") @db.UnsignedInt
+  litsDisponibles Int      @map("lits_disponibles") @db.UnsignedSmallInt
+  litsOccupes     Int      @map("lits_occupes") @db.UnsignedSmallInt
+  litsMaintenance Int      @map("lits_maintenance") @db.UnsignedSmallInt
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, createdAt])
+  @@map("disponibilite_historique")
+}
+
+// ──────────────────── PERSONNEL MÉDICAL ────────────────────
+
+model Specialiste {
+  id                Int               @id @default(autoincrement()) @db.UnsignedInt
+  etablissementId   Int               @map("etablissement_id") @db.UnsignedInt
+  nom               String            @db.VarChar(100)
+  prenom            String?           @db.VarChar(100)
+  specialite        String            @db.VarChar(120)
+  email             String?           @db.VarChar(150)
+  telephone         String?           @db.VarChar(20)
+  statut            StatutSpecialiste @default(disponible)
+  photo             String?           @db.VarChar(255)
+  joursConsultation Json?             @map("jours_consultation")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  deletedAt         DateTime?         @map("deleted_at")
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id], onDelete: Cascade)
+  rendezvous    Rendezvous[]
+  commentaires  Commentaire[]
+
+  @@index([etablissementId])
+  @@index([specialite])
+  @@index([statut])
+  @@map("specialistes")
+}
+
+// ──────────────────── INTERACTIONS PATIENT ────────────────────
+
+model Rendezvous {
+  id              Int       @id @default(autoincrement()) @db.UnsignedInt
+  patientId       Int       @map("patient_id") @db.UnsignedInt
+  specialisteId   Int       @map("specialiste_id") @db.UnsignedInt
+  etablissementId Int       @map("etablissement_id") @db.UnsignedInt
+  objet           String    @db.VarChar(255)
+  dateRdv         DateTime  @map("date_rdv")
+  statut          StatutRdv @default(en_attente)
+  notes           String?   @db.Text
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  specialiste   Specialiste   @relation(fields: [specialisteId], references: [id])
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  utilisateurs  Utilisateur[] @relation("RdvUtilisateurs")
+
+  @@index([patientId])
+  @@index([specialisteId])
+  @@index([dateRdv])
+  @@index([statut])
+  @@map("rendezvous")
+}
+
+model Demande {
+  id          Int           @id @default(autoincrement()) @db.UnsignedInt
+  patientId   Int           @map("patient_id") @db.UnsignedInt
+  operateurId Int?          @map("operateur_id") @db.UnsignedInt
+  serviceId   Int?          @map("service_id") @db.UnsignedInt
+  objet       String        @db.VarChar(255)
+  description String?       @db.Text
+  typeDemande TypeDemande   @map("type_demande")
+  statut      StatutDemande @default(en_attente)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  patient   Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  operateur OperateurSante? @relation(fields: [operateurId], references: [id])
+  service   Service?        @relation(fields: [serviceId], references: [id])
+
+  @@index([patientId])
+  @@index([operateurId])
+  @@index([statut])
+  @@index([typeDemande])
+  @@map("demande")
+}
+
+model Commentaire {
+  id              Int      @id @default(autoincrement()) @db.UnsignedInt
+  patientId       Int      @map("patient_id") @db.UnsignedInt
+  etablissementId Int?     @map("etablissement_id") @db.UnsignedInt
+  serviceId       Int?     @map("service_id") @db.UnsignedInt
+  specialisteId   Int?     @map("specialiste_id") @db.UnsignedInt
+  note            Int?     @db.UnsignedTinyInt
+  objet           String?  @db.VarChar(200)
+  message         String   @db.Text
+  visible         Boolean  @default(false)
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  etablissement Etablissement? @relation(fields: [etablissementId], references: [id])
+  service       Service?       @relation(fields: [serviceId], references: [id])
+  specialiste   Specialiste?   @relation(fields: [specialisteId], references: [id])
+
+  @@index([patientId])
+  @@index([etablissementId])
+  @@index([visible])
+  @@map("commentaire")
+}
+
+// ──────────────────── BUSINESS & CONTENU ────────────────────
+
+model Annonce {
+  id          Int         @id @default(autoincrement()) @db.UnsignedInt
+  operateurId Int         @map("operateur_id") @db.UnsignedInt
+  titre       String      @db.VarChar(200)
+  description String      @db.Text
+  fichier     String?     @db.VarChar(255)
+  typeAnnonce TypeAnnonce @map("type_annonce")
+  isBoostee   Boolean     @default(false) @map("is_boostee")
+  boostExpire DateTime?   @map("boost_expire")
+  visible     Boolean     @default(true)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  operateur OperateurSante @relation(fields: [operateurId], references: [id], onDelete: Cascade)
+
+  @@index([operateurId])
+  @@index([isBoostee])
+  @@index([visible])
+  @@index([createdAt])
+  @@map("annonces")
+}
+
+model Paiement {
+  id            Int            @id @default(autoincrement()) @db.UnsignedInt
+  utilisateurId Int            @map("utilisateur_id") @db.UnsignedInt
+  objetType     ObjetPaiement  @map("objet_type")
+  objetId       Int?           @map("objet_id") @db.UnsignedInt
+  montant       Decimal        @db.Decimal(10, 2)
+  devise        String         @default("XAF") @db.Char(3)
+  moyenPaiement MoyenPaiement  @map("moyen_paiement")
+  statut        StatutPaiement @default(en_attente)
+  reference     String?        @db.VarChar(100)
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id])
+
+  @@index([utilisateurId])
+  @@index([statut])
+  @@index([moyenPaiement])
+  @@index([objetType])
+  @@map("paiement")
+}
