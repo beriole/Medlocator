@@ -24,3 +24,8 @@ export const specialistesApi = {
   setStatut: (id, statut) => api.put(`/specialistes/${id}/statut`, { statut }).then((r) => r.data.specialiste),
   remove: (id) => api.delete(`/specialistes/${id}`).then((r) => r.data),
 };
+
+// Carte : établissements actifs + disponibilité agrégée + coordonnées.
+export const carteApi = {
+  etablissements: () => api.get('/etablissements/carte').then((r) => r.data.etablissements),
+};

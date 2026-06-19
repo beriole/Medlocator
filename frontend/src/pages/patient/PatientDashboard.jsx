@@ -11,7 +11,7 @@ import { rendezvousApi } from '../../api/interactions.api';
 const MODULES = [
   { Icon: Building2, titre: 'Établissements', desc: 'Consultez les disponibilités et prenez rendez-vous.', to: '/patient/etablissements' },
   { Icon: CalendarCheck, titre: 'Mes rendez-vous', desc: 'Suivez l’état de vos rendez-vous et demandes.', to: '/patient/rendezvous' },
-  { Icon: MapPin, titre: 'Carte', desc: 'Géolocalisez les hôpitaux proches.', phase: 'Phase 4' },
+  { Icon: MapPin, titre: 'Carte', desc: 'Géolocalisez les hôpitaux proches avec des lits libres.', to: '/patient/carte' },
 ];
 
 export default function PatientDashboard() {

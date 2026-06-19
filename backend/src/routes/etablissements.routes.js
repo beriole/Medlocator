@@ -7,6 +7,7 @@ import {
   list,
   detail,
   services,
+  carte,
   adminList,
   create,
   update,
@@ -22,6 +23,7 @@ router.put('/:id', authenticate, requireRole('admin'), validate(updateEtablissem
 router.delete('/:id', authenticate, requireRole('admin'), remove);
 
 // Public.
+router.get('/carte', carte);
 router.get('/', list);
 router.get('/:id', detail);
 router.get('/:id/services', services);

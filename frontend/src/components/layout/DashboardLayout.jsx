@@ -12,8 +12,8 @@ const NAV = {
   patient: [
     { label: 'Tableau de bord', Icon: LayoutDashboard, to: '/patient', end: true },
     { label: 'Établissements', Icon: Building2, to: '/patient/etablissements' },
+    { label: 'Carte', Icon: MapPin, to: '/patient/carte' },
     { label: 'Mes rendez-vous', Icon: CalendarCheck, to: '/patient/rendezvous' },
-    { label: 'Carte', Icon: MapPin, soon: true },
   ],
   operateur: [
     { label: 'Tableau de bord', Icon: LayoutDashboard, to: '/operateur', end: true },

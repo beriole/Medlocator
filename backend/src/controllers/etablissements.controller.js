@@ -29,6 +29,49 @@ export async function list(req, res, next) {
   }
 }
 
+// GET /api/etablissements/carte — établissements actifs + disponibilité agrégée
+// (pour la carte). Public.
+export async function carte(req, res, next) {
+  try {
+    const etablissements = await prisma.etablissement.findMany({
+      where: { etat: 'actif' },
+      select: {
+        id: true,
+        nom: true,
+        type: true,
+        quartier: true,
+        adresse: true,
+        latitude: true,
+        longitude: true,
+        services: { select: { litsDisponibles: true, litsTotal: true } },
+        _count: { select: { specialistes: true } },
+      },
+    });
+
+    const data = etablissements.map((e) => {
+      const litsDisponibles = e.services.reduce((n, s) => n + s.litsDisponibles, 0);
+      const litsTotal = e.services.reduce((n, s) => n + s.litsTotal, 0);
+      return {
+        id: e.id,
+        nom: e.nom,
+        type: e.type,
+        quartier: e.quartier,
+        adresse: e.adresse,
+        latitude: Number(e.latitude),
+        longitude: Number(e.longitude),
+        litsDisponibles,
+        litsTotal,
+        servicesCount: e.services.length,
+        specialistesCount: e._count.specialistes,
+      };
+    });
+
+    res.json({ etablissements: data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // GET /api/etablissements/:id — détail + services + spécialistes.
 export async function detail(req, res, next) {
   try {

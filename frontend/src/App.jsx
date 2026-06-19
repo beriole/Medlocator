@@ -5,9 +5,11 @@ import ProtectedRoute from './router/ProtectedRoute';
 import Accueil from './pages/public/Accueil';
 import Connexion from './pages/public/Connexion';
 import Inscription from './pages/public/Inscription';
+import CartePublique from './pages/public/CartePublique';
 import PatientDashboard from './pages/patient/PatientDashboard';
 import PatientEtablissements from './pages/patient/PatientEtablissements';
 import PatientEtablissementDetail from './pages/patient/PatientEtablissementDetail';
+import PatientCarte from './pages/patient/PatientCarte';
 import PatientRendezvous from './pages/patient/PatientRendezvous';
 import OperateurDashboard from './pages/operateur/OperateurDashboard';
 import OperateurLits from './pages/operateur/OperateurLits';
@@ -34,11 +36,13 @@ export default function App() {
       <Route path="/" element={<Accueil />} />
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/inscription" element={<Inscription />} />
+      <Route path="/carte" element={<CartePublique />} />
 
       {/* Patient */}
       <Route path="/patient" element={<Protected roles={['patient']}><PatientDashboard /></Protected>} />
       <Route path="/patient/etablissements" element={<Protected roles={['patient']}><PatientEtablissements /></Protected>} />
       <Route path="/patient/etablissements/:id" element={<Protected roles={['patient']}><PatientEtablissementDetail /></Protected>} />
+      <Route path="/patient/carte" element={<Protected roles={['patient']}><PatientCarte /></Protected>} />
       <Route path="/patient/rendezvous" element={<Protected roles={['patient']}><PatientRendezvous /></Protected>} />
 
       {/* Opérateur */}
