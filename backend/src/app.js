@@ -5,6 +5,9 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 
 import { prisma } from './config/database.js';
+import authRoutes from './routes/auth.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import etablissementsRoutes from './routes/etablissements.routes.js';
 
 const app = express();
 
@@ -36,9 +39,10 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// ── Routes métier (ajoutées au fil des phases) ───────────────
-// import authRoutes from './routes/auth.routes.js';
-// app.use('/api/auth', authRoutes);
+// ── Routes métier ────────────────────────────────────────────
+app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/etablissements', etablissementsRoutes);
 
 // ── 404 ──────────────────────────────────────────────────────
 app.use((req, res) => {
