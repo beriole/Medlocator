@@ -35,6 +35,27 @@ export async function initiatePayment({ amount, email, userId, externalId, messa
   return { simulated: false, transId: data.transId, link: data.link };
 }
 
+// Paiement direct (push USSD sur le téléphone du payeur — Orange Money / MTN MoMo).
+// `phone` au format Cameroun 6XXXXXXXX. Renvoie { transId } ; la confirmation
+// se fait ensuite sur le téléphone, le statut est suivi via paymentStatus.
+export async function directPay({ amount, phone, medium, name, email, userId, externalId, message }) {
+  if (!fapshiConfigure()) {
+    return { simulated: true, transId: `SIM-${Date.now()}-${externalId || ''}` };
+  }
+  const res = await fetch(`${BASE_URL}/direct-pay`, {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ amount, phone, medium, name, email, userId, externalId, message }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    const err = new Error(data.message || 'Échec du paiement direct Fapshi');
+    err.status = 502;
+    throw err;
+  }
+  return { simulated: false, transId: data.transId };
+}
+
 // Statut d'une transaction (CREATED, PENDING, SUCCESSFUL, FAILED, EXPIRED).
 export async function paymentStatus(transId) {
   if (!fapshiConfigure()) return { transId, status: 'SUCCESSFUL', simulated: true };

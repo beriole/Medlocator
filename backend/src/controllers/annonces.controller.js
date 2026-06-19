@@ -1,7 +1,13 @@
 import { prisma } from '../config/database.js';
-import { initiatePayment } from '../services/fapshi.service.js';
+import { initiatePayment, directPay } from '../services/fapshi.service.js';
 
 const PRIX_BOOST = 1000; // XAF
+
+// Normalise un numéro Cameroun au format attendu par Fapshi (6XXXXXXXX).
+function normaliserTel(phone) {
+  const d = String(phone).replace(/\D/g, '');
+  return d.startsWith('237') ? d.slice(3) : d;
+}
 
 // L'opérateur (rôle) possède une seule fiche operateur_sante (id = user.id).
 async function assertProprietaireAnnonce(user, annonceId) {
@@ -78,11 +84,15 @@ export async function remove(req, res, next) {
 }
 
 // POST /api/annonces/:id/boost — initie le paiement du boost.
+// Avec { phone } : push direct sur le téléphone (Mobile Money).
+// Sans phone : lien de paiement Fapshi.
 export async function boost(req, res, next) {
   try {
     const id = Number(req.params.id);
     const { annonce, error } = await assertProprietaireAnnonce(req.user, id);
     if (error) return res.status(error).json({ error: error === 404 ? 'Annonce introuvable' : 'Accès refusé' });
+
+    const phone = req.body?.phone ? normaliserTel(req.body.phone) : null;
 
     const paiement = await prisma.paiement.create({
       data: {
@@ -96,14 +106,18 @@ export async function boost(req, res, next) {
       },
     });
 
-    const init = await initiatePayment({
+    const commun = {
       amount: PRIX_BOOST,
       email: req.user.email,
       userId: String(req.user.id),
       externalId: String(paiement.id),
       message: `MedLocator — boost annonce #${annonce.id}`,
-      redirectUrl: `${process.env.FRONTEND_URL}/operateur/annonces`,
-    });
+    };
+
+    const init = phone
+      ? await directPay({ ...commun, phone, name: req.user.nom })
+      : await initiatePayment({ ...commun, redirectUrl: `${process.env.FRONTEND_URL}/operateur/annonces` });
+
     await prisma.paiement.update({ where: { id: paiement.id }, data: { reference: init.transId } });
 
     if (init.simulated) {
@@ -114,6 +128,11 @@ export async function boost(req, res, next) {
         prisma.annonce.update({ where: { id: annonce.id }, data: { isBoostee: true, boostExpire: expire } }),
       ]);
       return res.json({ simulated: true, message: 'Annonce boostée (paiement simulé)' });
+    }
+
+    // Push direct : la confirmation se fait sur le téléphone, on suit par polling.
+    if (phone) {
+      return res.json({ direct: true, paiementId: paiement.id, prix: PRIX_BOOST });
     }
     res.json({ simulated: false, link: init.link, paiementId: paiement.id, prix: PRIX_BOOST });
   } catch (err) {

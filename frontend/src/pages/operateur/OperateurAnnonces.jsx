@@ -58,9 +58,41 @@ function AnnonceModal({ open, onClose, initial }) {
   );
 }
 
+function BoostModal({ open, onClose, onConfirm, pending }) {
+  const { register, handleSubmit, formState: { errors } } = useForm();
+  return (
+    <Modal open={open} onClose={onClose} title="Booster l’annonce · 1000 FCFA">
+      <form onSubmit={handleSubmit((d) => onConfirm(d.phone))} className="space-y-4">
+        <p className="rounded-xl bg-accent/10 p-3 text-sm text-accent">
+          Une demande de paiement Mobile Money (Orange Money / MTN MoMo) sera envoyée
+          sur ce numéro. Confirmez-la sur votre téléphone.
+        </p>
+        <Field label="Numéro Mobile Money" id="phone" required error={errors.phone && (errors.phone.message || 'Requis')}>
+          <input
+            id="phone"
+            type="tel"
+            placeholder="6XXXXXXXX"
+            className={inputClass}
+            {...register('phone', { required: true, pattern: { value: /^(237)?6\d{8}$/, message: 'Numéro invalide (ex. 6XXXXXXXX)' } })}
+          />
+        </Field>
+        <button
+          type="submit"
+          disabled={pending}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-status-tendu px-4 py-2.5 font-semibold text-white shadow-soft transition-all hover:opacity-90 disabled:opacity-50"
+        >
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Rocket className="h-4 w-4" aria-hidden="true" />}
+          Envoyer la demande de paiement
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
 export default function OperateurAnnonces() {
   const qc = useQueryClient();
   const [modal, setModal] = useState({ open: false, initial: null });
+  const [boostTarget, setBoostTarget] = useState(null);
   const [boostingId, setBoostingId] = useState(null);
   const { data: annonces = [], isLoading } = useQuery({ queryKey: ['annonces', 'mine'], queryFn: annoncesApi.listMine });
 
@@ -101,17 +133,23 @@ export default function OperateurAnnonces() {
   };
 
   const boost = useMutation({
-    mutationFn: (id) => annoncesApi.boost(id),
-    onSuccess: (res, id) => {
+    mutationFn: ({ id, phone }) => annoncesApi.boost(id, phone),
+    onSuccess: (res, { id }) => {
       if (res.simulated) {
         toast.success(res.message || 'Annonce boostée');
         rafraichir();
+      } else if (res.direct) {
+        // Push USSD : confirmation sur le téléphone, puis polling.
+        toast('Demande envoyée — confirmez le paiement sur votre téléphone', { icon: '📲', duration: 6000 });
+        setBoostTarget(null);
+        suivrePaiement(res.paiementId, id);
       } else if (res.link) {
         window.open(res.link, '_blank', 'noopener');
+        setBoostTarget(null);
         suivrePaiement(res.paiementId, id);
       }
     },
-    onError: (e) => toast.error(e.response?.data?.error || 'Échec du boost'),
+    onError: (e) => toast.error(e.response?.data?.details?.[0]?.message || e.response?.data?.error || 'Échec du boost'),
   });
 
   const remove = useMutation({
@@ -164,7 +202,7 @@ export default function OperateurAnnonces() {
                 {!a.isBoostee && (
                   <button
                     type="button"
-                    onClick={() => boost.mutate(a.id)}
+                    onClick={() => setBoostTarget(a)}
                     disabled={boost.isPending || boostingId === a.id}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-status-tendu px-3 py-1.5 text-sm font-semibold text-white transition-all hover:opacity-90 disabled:opacity-50"
                   >
@@ -201,6 +239,12 @@ export default function OperateurAnnonces() {
       )}
 
       <AnnonceModal open={modal.open} initial={modal.initial} onClose={() => setModal({ open: false, initial: null })} key={modal.initial?.id || 'new'} />
+      <BoostModal
+        open={!!boostTarget}
+        pending={boost.isPending}
+        onClose={() => setBoostTarget(null)}
+        onConfirm={(phone) => boost.mutate({ id: boostTarget.id, phone })}
+      />
     </DashboardLayout>
   );
 }

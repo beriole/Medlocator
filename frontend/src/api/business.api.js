@@ -6,7 +6,7 @@ export const annoncesApi = {
   create: (body) => api.post('/annonces', body).then((r) => r.data.annonce),
   update: (id, body) => api.put(`/annonces/${id}`, body).then((r) => r.data.annonce),
   remove: (id) => api.delete(`/annonces/${id}`).then((r) => r.data),
-  boost: (id) => api.post(`/annonces/${id}/boost`).then((r) => r.data),
+  boost: (id, phone) => api.post(`/annonces/${id}/boost`, phone ? { phone } : {}).then((r) => r.data),
 };
 
 export const paiementsApi = {

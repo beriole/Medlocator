@@ -19,6 +19,17 @@ export const updateAnnonceSchema = z.object({
   }),
 });
 
+// Boost : numéro Mobile Money optionnel (push direct) ; sinon lien de paiement.
+export const boostSchema = z.object({
+  body: z.object({
+    phone: z
+      .string()
+      .trim()
+      .regex(/^(237)?6\d{8}$/, 'Numéro Mobile Money invalide (ex. 6XXXXXXXX)')
+      .optional(),
+  }),
+});
+
 export const initierPaiementSchema = z.object({
   body: z.object({
     objetType: z.enum(['rendezvous', 'boost_annonce', 'boost_compte']),
