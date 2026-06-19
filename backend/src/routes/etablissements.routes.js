@@ -1,22 +1,29 @@
 import { Router } from 'express';
-import { prisma } from '../config/database.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
+import { requireRole } from '../middlewares/role.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { createEtablissementSchema, updateEtablissementSchema } from '../schemas/hopital.schema.js';
+import {
+  list,
+  detail,
+  services,
+  adminList,
+  create,
+  update,
+  remove,
+} from '../controllers/etablissements.controller.js';
 
 const router = Router();
 
-// GET /api/etablissements — liste publique (version minimale Phase 1 :
-// sert au choix d'établissement lors de l'inscription opérateur).
-// La version complète (détails, services, proximité) arrive en Phase 2/4.
-router.get('/', async (req, res, next) => {
-  try {
-    const etablissements = await prisma.etablissement.findMany({
-      where: { etat: 'actif' },
-      select: { id: true, nom: true, type: true, quartier: true },
-      orderBy: { nom: 'asc' },
-    });
-    res.json({ etablissements });
-  } catch (err) {
-    next(err);
-  }
-});
+// Admin (placé avant /:id pour éviter la collision de route).
+router.get('/admin/all', authenticate, requireRole('admin'), adminList);
+router.post('/', authenticate, requireRole('admin'), validate(createEtablissementSchema), create);
+router.put('/:id', authenticate, requireRole('admin'), validate(updateEtablissementSchema), update);
+router.delete('/:id', authenticate, requireRole('admin'), remove);
+
+// Public.
+router.get('/', list);
+router.get('/:id', detail);
+router.get('/:id/services', services);
 
 export default router;

@@ -7,7 +7,14 @@ import Connexion from './pages/public/Connexion';
 import Inscription from './pages/public/Inscription';
 import PatientDashboard from './pages/patient/PatientDashboard';
 import OperateurDashboard from './pages/operateur/OperateurDashboard';
+import OperateurLits from './pages/operateur/OperateurLits';
+import OperateurSpecialistes from './pages/operateur/OperateurSpecialistes';
 import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminEtablissements from './pages/admin/AdminEtablissements';
+
+function Protected({ roles, children }) {
+  return <ProtectedRoute roles={roles}>{children}</ProtectedRoute>;
+}
 
 export default function App() {
   const hydrate = useAuthStore((s) => s.hydrate);
@@ -24,31 +31,17 @@ export default function App() {
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/inscription" element={<Inscription />} />
 
-      {/* Espaces protégés par rôle */}
-      <Route
-        path="/patient/*"
-        element={
-          <ProtectedRoute roles={['patient']}>
-            <PatientDashboard />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/operateur/*"
-        element={
-          <ProtectedRoute roles={['operateur']}>
-            <OperateurDashboard />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/*"
-        element={
-          <ProtectedRoute roles={['admin']}>
-            <AdminDashboard />
-          </ProtectedRoute>
-        }
-      />
+      {/* Patient */}
+      <Route path="/patient" element={<Protected roles={['patient']}><PatientDashboard /></Protected>} />
+
+      {/* Opérateur */}
+      <Route path="/operateur" element={<Protected roles={['operateur']}><OperateurDashboard /></Protected>} />
+      <Route path="/operateur/lits" element={<Protected roles={['operateur']}><OperateurLits /></Protected>} />
+      <Route path="/operateur/specialistes" element={<Protected roles={['operateur']}><OperateurSpecialistes /></Protected>} />
+
+      {/* Admin */}
+      <Route path="/admin" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+      <Route path="/admin/etablissements" element={<Protected roles={['admin']}><AdminEtablissements /></Protected>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

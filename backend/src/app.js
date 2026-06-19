@@ -8,6 +8,9 @@ import { prisma } from './config/database.js';
 import authRoutes from './routes/auth.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import etablissementsRoutes from './routes/etablissements.routes.js';
+import servicesRoutes from './routes/services.routes.js';
+import specialistesRoutes from './routes/specialistes.routes.js';
+import infrastructuresRoutes from './routes/infrastructures.routes.js';
 
 const app = express();
 
@@ -43,6 +46,9 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/etablissements', etablissementsRoutes);
+app.use('/api/services', servicesRoutes);
+app.use('/api/specialistes', specialistesRoutes);
+app.use('/api/infrastructures', infrastructuresRoutes);
 
 // ── 404 ──────────────────────────────────────────────────────
 app.use((req, res) => {

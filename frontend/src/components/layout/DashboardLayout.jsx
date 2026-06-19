@@ -1,29 +1,28 @@
-import { Cross, LogOut, LayoutDashboard, BedDouble, Stethoscope, Megaphone, MapPin, CalendarCheck, Users, Building2, Star } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Cross, LogOut, LayoutDashboard, BedDouble, Stethoscope, Megaphone, MapPin, CalendarCheck, Building2, Star } from 'lucide-react';
+import { useNavigate, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../stores/authStore';
 
 const ROLE_LABEL = { patient: 'Patient', operateur: 'Opérateur', admin: 'Administrateur' };
 
-// Modules par rôle. `soon` = fonctionnalité des phases suivantes.
+// Modules par rôle. `to` = route réelle ; `soon` = phase suivante.
 const NAV = {
   patient: [
-    { label: 'Tableau de bord', Icon: LayoutDashboard, active: true },
+    { label: 'Tableau de bord', Icon: LayoutDashboard, to: '/patient', end: true },
     { label: 'Disponibilités', Icon: BedDouble, soon: true },
     { label: 'Carte', Icon: MapPin, soon: true },
     { label: 'Mes rendez-vous', Icon: CalendarCheck, soon: true },
   ],
   operateur: [
-    { label: 'Tableau de bord', Icon: LayoutDashboard, active: true },
-    { label: 'Lits', Icon: BedDouble, soon: true },
-    { label: 'Spécialistes', Icon: Stethoscope, soon: true },
+    { label: 'Tableau de bord', Icon: LayoutDashboard, to: '/operateur', end: true },
+    { label: 'Gestion des lits', Icon: BedDouble, to: '/operateur/lits' },
+    { label: 'Spécialistes', Icon: Stethoscope, to: '/operateur/specialistes' },
     { label: 'Annonces', Icon: Megaphone, soon: true },
   ],
   admin: [
-    { label: 'Tableau de bord', Icon: LayoutDashboard, active: true },
-    { label: 'Utilisateurs', Icon: Users, active: true },
-    { label: 'Établissements', Icon: Building2, soon: true },
+    { label: 'Tableau de bord', Icon: LayoutDashboard, to: '/admin', end: true },
+    { label: 'Établissements', Icon: Building2, to: '/admin/etablissements' },
     { label: 'Avis', Icon: Star, soon: true },
   ],
 };
@@ -39,22 +38,32 @@ function Sidebar({ role }) {
         <span className="text-lg font-bold text-primary-800">MedLocator</span>
       </div>
       <nav className="space-y-1 px-3 py-4" aria-label="Navigation">
-        {items.map(({ label, Icon, active, soon }) => (
-          <div
-            key={label}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${
-              active
-                ? 'bg-primary-50 text-primary-700'
-                : soon
-                  ? 'cursor-default text-primary-400'
-                  : 'text-primary-600'
-            }`}
-          >
-            <Icon className="h-5 w-5" aria-hidden="true" />
-            <span className="flex-1">{label}</span>
-            {soon && <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-primary-500">bientôt</span>}
-          </div>
-        ))}
+        {items.map(({ label, Icon, to, end, soon }) =>
+          soon ? (
+            <div
+              key={label}
+              className="flex cursor-default items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-primary-400"
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="flex-1">{label}</span>
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-primary-500">bientôt</span>
+            </div>
+          ) : (
+            <NavLink
+              key={label}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                  isActive ? 'bg-primary-50 text-primary-700' : 'text-primary-600 hover:bg-primary-50/60'
+                }`
+              }
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="flex-1">{label}</span>
+            </NavLink>
+          )
+        )}
       </nav>
     </aside>
   );
