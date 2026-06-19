@@ -23,4 +23,4 @@ export default function Field({ label, id, error, required, children, hint }) {
 }
 
 export const inputClass =
-  'w-full rounded-lg border-line bg-surface px-3 py-2 text-primary-900 shadow-sm focus:border-accent focus:ring-accent';
+  'w-full rounded-xl border-line bg-surface px-3.5 py-2.5 text-primary-800 shadow-sm transition-shadow placeholder:text-primary-400 focus:border-accent focus:shadow-soft focus:ring-accent';
