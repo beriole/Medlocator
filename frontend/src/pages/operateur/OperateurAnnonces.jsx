@@ -8,7 +8,7 @@ import DashboardLayout from '../../components/layout/DashboardLayout';
 import Modal from '../../components/ui/Modal';
 import Field, { inputClass } from '../../components/ui/Field';
 import { Stagger, itemVariants } from '../../components/motion/Motion';
-import { annoncesApi } from '../../api/business.api';
+import { annoncesApi, paiementsApi } from '../../api/business.api';
 
 const TYPES = [
   { v: 'information', label: 'Information' },
@@ -61,18 +61,54 @@ function AnnonceModal({ open, onClose, initial }) {
 export default function OperateurAnnonces() {
   const qc = useQueryClient();
   const [modal, setModal] = useState({ open: false, initial: null });
+  const [boostingId, setBoostingId] = useState(null);
   const { data: annonces = [], isLoading } = useQuery({ queryKey: ['annonces', 'mine'], queryFn: annoncesApi.listMine });
+
+  const rafraichir = () => {
+    qc.invalidateQueries({ queryKey: ['annonces', 'mine'] });
+    qc.invalidateQueries({ queryKey: ['paiements'] });
+  };
+
+  // Mode Fapshi réel : ouvre la page de paiement et vérifie le statut
+  // par polling (le webhook ne joint pas localhost en développement).
+  const suivrePaiement = (paiementId, annonceId) => {
+    setBoostingId(annonceId);
+    const debut = Date.now();
+    const tick = async () => {
+      try {
+        const { paiement } = await paiementsApi.verifier(paiementId);
+        if (paiement?.statut === 'valide') {
+          toast.success('Paiement confirmé — annonce boostée');
+          setBoostingId(null);
+          rafraichir();
+          return;
+        }
+        if (paiement?.statut === 'echoue') {
+          toast.error('Paiement échoué');
+          setBoostingId(null);
+          return;
+        }
+      } catch {
+        /* on réessaie */
+      }
+      if (Date.now() - debut < 3 * 60 * 1000) setTimeout(tick, 4000);
+      else {
+        setBoostingId(null);
+        toast('Paiement non confirmé. Réessayez après l’avoir finalisé.', { icon: '⏳' });
+      }
+    };
+    setTimeout(tick, 5000);
+  };
 
   const boost = useMutation({
     mutationFn: (id) => annoncesApi.boost(id),
-    onSuccess: (res) => {
+    onSuccess: (res, id) => {
       if (res.simulated) {
         toast.success(res.message || 'Annonce boostée');
-        qc.invalidateQueries({ queryKey: ['annonces', 'mine'] });
-        qc.invalidateQueries({ queryKey: ['paiements'] });
+        rafraichir();
       } else if (res.link) {
-        // Mode Fapshi réel : redirection vers la page de paiement.
-        window.location.href = res.link;
+        window.open(res.link, '_blank', 'noopener');
+        suivrePaiement(res.paiementId, id);
       }
     },
     onError: (e) => toast.error(e.response?.data?.error || 'Échec du boost'),
@@ -129,10 +165,18 @@ export default function OperateurAnnonces() {
                   <button
                     type="button"
                     onClick={() => boost.mutate(a.id)}
-                    disabled={boost.isPending}
+                    disabled={boost.isPending || boostingId === a.id}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-status-tendu px-3 py-1.5 text-sm font-semibold text-white transition-all hover:opacity-90 disabled:opacity-50"
                   >
-                    <Rocket className="h-4 w-4" aria-hidden="true" /> Booster · 1000 FCFA
+                    {boostingId === a.id ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> En attente de paiement…
+                      </>
+                    ) : (
+                      <>
+                        <Rocket className="h-4 w-4" aria-hidden="true" /> Booster · 1000 FCFA
+                      </>
+                    )}
                   </button>
                 )}
                 <button
