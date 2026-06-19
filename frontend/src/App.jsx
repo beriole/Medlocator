@@ -6,9 +6,13 @@ import Accueil from './pages/public/Accueil';
 import Connexion from './pages/public/Connexion';
 import Inscription from './pages/public/Inscription';
 import PatientDashboard from './pages/patient/PatientDashboard';
+import PatientEtablissements from './pages/patient/PatientEtablissements';
+import PatientEtablissementDetail from './pages/patient/PatientEtablissementDetail';
+import PatientRendezvous from './pages/patient/PatientRendezvous';
 import OperateurDashboard from './pages/operateur/OperateurDashboard';
 import OperateurLits from './pages/operateur/OperateurLits';
 import OperateurSpecialistes from './pages/operateur/OperateurSpecialistes';
+import OperateurDemandes from './pages/operateur/OperateurDemandes';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminEtablissements from './pages/admin/AdminEtablissements';
 
@@ -33,11 +37,15 @@ export default function App() {
 
       {/* Patient */}
       <Route path="/patient" element={<Protected roles={['patient']}><PatientDashboard /></Protected>} />
+      <Route path="/patient/etablissements" element={<Protected roles={['patient']}><PatientEtablissements /></Protected>} />
+      <Route path="/patient/etablissements/:id" element={<Protected roles={['patient']}><PatientEtablissementDetail /></Protected>} />
+      <Route path="/patient/rendezvous" element={<Protected roles={['patient']}><PatientRendezvous /></Protected>} />
 
       {/* Opérateur */}
       <Route path="/operateur" element={<Protected roles={['operateur']}><OperateurDashboard /></Protected>} />
       <Route path="/operateur/lits" element={<Protected roles={['operateur']}><OperateurLits /></Protected>} />
       <Route path="/operateur/specialistes" element={<Protected roles={['operateur']}><OperateurSpecialistes /></Protected>} />
+      <Route path="/operateur/demandes" element={<Protected roles={['operateur']}><OperateurDemandes /></Protected>} />
 
       {/* Admin */}
       <Route path="/admin" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />

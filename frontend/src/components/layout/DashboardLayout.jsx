@@ -3,6 +3,7 @@ import { useNavigate, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../stores/authStore';
+import NotificationBell from '../shared/NotificationBell';
 
 const ROLE_LABEL = { patient: 'Patient', operateur: 'Opérateur', admin: 'Administrateur' };
 
@@ -10,14 +11,15 @@ const ROLE_LABEL = { patient: 'Patient', operateur: 'Opérateur', admin: 'Admini
 const NAV = {
   patient: [
     { label: 'Tableau de bord', Icon: LayoutDashboard, to: '/patient', end: true },
-    { label: 'Disponibilités', Icon: BedDouble, soon: true },
+    { label: 'Établissements', Icon: Building2, to: '/patient/etablissements' },
+    { label: 'Mes rendez-vous', Icon: CalendarCheck, to: '/patient/rendezvous' },
     { label: 'Carte', Icon: MapPin, soon: true },
-    { label: 'Mes rendez-vous', Icon: CalendarCheck, soon: true },
   ],
   operateur: [
     { label: 'Tableau de bord', Icon: LayoutDashboard, to: '/operateur', end: true },
     { label: 'Gestion des lits', Icon: BedDouble, to: '/operateur/lits' },
     { label: 'Spécialistes', Icon: Stethoscope, to: '/operateur/specialistes' },
+    { label: 'Demandes & RDV', Icon: CalendarCheck, to: '/operateur/demandes' },
     { label: 'Annonces', Icon: Megaphone, soon: true },
   ],
   admin: [
@@ -96,6 +98,7 @@ export default function DashboardLayout({ title, subtitle, children }) {
             {ROLE_LABEL[user?.role]}
           </span>
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <div className="flex items-center gap-2">
               <span className="grid h-8 w-8 place-items-center rounded-full bg-teal-gradient text-xs font-bold text-white">
                 {(user?.nom || '?').slice(0, 1).toUpperCase()}

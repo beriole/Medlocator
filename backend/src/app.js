@@ -11,6 +11,10 @@ import etablissementsRoutes from './routes/etablissements.routes.js';
 import servicesRoutes from './routes/services.routes.js';
 import specialistesRoutes from './routes/specialistes.routes.js';
 import infrastructuresRoutes from './routes/infrastructures.routes.js';
+import rendezvousRoutes from './routes/rendezvous.routes.js';
+import demandesRoutes from './routes/demandes.routes.js';
+import commentairesRoutes from './routes/commentaires.routes.js';
+import notificationsRoutes from './routes/notifications.routes.js';
 
 const app = express();
 
@@ -49,6 +53,10 @@ app.use('/api/etablissements', etablissementsRoutes);
 app.use('/api/services', servicesRoutes);
 app.use('/api/specialistes', specialistesRoutes);
 app.use('/api/infrastructures', infrastructuresRoutes);
+app.use('/api/rendezvous', rendezvousRoutes);
+app.use('/api/demandes', demandesRoutes);
+app.use('/api/commentaires', commentairesRoutes);
+app.use('/api/notifications', notificationsRoutes);
 
 // ── 404 ──────────────────────────────────────────────────────
 app.use((req, res) => {
