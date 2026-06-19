@@ -84,7 +84,7 @@ function ServiceCard({ service, etablissementId }) {
 
 export default function OperateurLits() {
   const etablissementId = useAuthStore((s) => s.user?.etablissementId);
-  useDisponibilite(etablissementId); // synchro temps réel
+  const { connected } = useDisponibilite(etablissementId); // synchro temps réel
 
   const { data: services = [], isLoading } = useQuery({
     queryKey: ['services', etablissementId],
@@ -94,8 +94,13 @@ export default function OperateurLits() {
 
   return (
     <DashboardLayout title="Gestion des lits" subtitle="Mettez à jour la disponibilité — diffusée en temps réel aux patients.">
-      <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-status-dispo/10 px-3 py-1 text-xs font-semibold text-status-dispo">
-        <Wifi className="h-3.5 w-3.5" aria-hidden="true" /> Synchronisation temps réel active
+      <div
+        className={`mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${
+          connected ? 'bg-status-dispo/10 text-status-dispo' : 'bg-status-tendu/10 text-status-tendu'
+        }`}
+      >
+        <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+        {connected ? 'Temps réel connecté' : 'Temps réel : connexion…'}
       </div>
 
       {isLoading ? (
