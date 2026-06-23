@@ -4,6 +4,26 @@ Plateforme de **vérification en temps réel de la disponibilité des lits hospi
 
 > Projet de stage L2 — IAI-Cameroun · UNIVERS BINAIRE SARL, Yaoundé.
 
+## ⭐ Version Laravel (recommandée) — `laravel/`
+
+L'application a été **entièrement réécrite en Laravel 13 + Livewire + Tailwind** avec un design
+soigné (design system santé « Trust & Authority »). C'est la version active.
+
+➡️ **Voir [`laravel/README.md`](laravel/README.md)** pour l'installation et le démarrage.
+
+```bash
+cd laravel && composer install && npm install
+php artisan migrate:fresh --seed
+php artisan serve   # http://localhost:8000
+```
+
+Les dossiers `backend/` (Node/Express/Prisma) et `frontend/` (React/Vite) ci-dessous
+correspondent à la **version d'origine**, conservée pour référence.
+
+---
+
+## Version d'origine (Node + React)
+
 ## Stack
 
 | Couche | Technologie |
